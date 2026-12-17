@@ -9,6 +9,8 @@ if [ -z "$1" ]; then
 fi
 
 path="$1"
+
+mkdir -p ./build/tests
 if [ $path = "all" ]; then
     path="tests"
 fi
