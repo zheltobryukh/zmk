@@ -11,6 +11,9 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #include <zmk/event_manager.h>
 #include <zmk/events/keycode_state_changed.h>
+#if IS_ENABLED(CONFIG_ZMK_POINTING)
+#include <zmk/events/mouse_button_state_changed.h>
+#endif
 #include <zmk/events/modifiers_state_changed.h>
 #include <zmk/hid.h>
 #include <dt-bindings/zmk/hid_usage_pages.h>
@@ -97,6 +100,20 @@ static int hid_listener_keycode_released(const struct zmk_keycode_state_changed 
 }
 
 int hid_listener(const zmk_event_t *eh) {
+#if IS_ENABLED(CONFIG_ZMK_POINTING)
+    const struct zmk_mouse_button_state_changed *mouse_ev =
+        as_zmk_mouse_button_state_changed(eh);
+    if (mouse_ev) {
+        if (mouse_ev->state) {
+            zmk_hid_mouse_button_press(mouse_ev->buttons);
+        } else {
+            zmk_hid_mouse_button_release(mouse_ev->buttons);
+        }
+        zmk_endpoints_send_mouse_report();
+        return 0;
+    }
+#endif
+
     const struct zmk_keycode_state_changed *ev = as_zmk_keycode_state_changed(eh);
     if (ev) {
         if (ev->state) {
@@ -110,3 +127,7 @@ int hid_listener(const zmk_event_t *eh) {
 
 ZMK_LISTENER(hid_listener, hid_listener);
 ZMK_SUBSCRIPTION(hid_listener, zmk_keycode_state_changed);
+
+#if IS_ENABLED(CONFIG_ZMK_POINTING)
+ZMK_SUBSCRIPTION(hid_listener, zmk_mouse_button_state_changed);
+#endif // IS_ENABLED(CONFIG_ZMK_POINTING)
